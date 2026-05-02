@@ -119,14 +119,7 @@ python main.py
 - **语言模型**：Qwen-plus (DashScope) / GPT (OpenAI)
 - **文档处理**：PyPDF2, TextLoader, JSONLoader
 
-## Git 版本控制
 
-项目已配置 `.gitignore` 文件，自动忽略：
-- 虚拟环境目录
-- 上传的文档文件
-- 日志文件
-- 环境变量配置
-- 编辑器配置文件
 
 ## 许可证
 
