@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuMind - 智能文档问答助手</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --bg-tertiary: #e9ecef;
+            --bg-card: #ffffff;
+            --bg-elevated: #f1f3f4;
+            --accent-orange: #ff6b35;
+            --accent-orange-light: #ff8c5a;
+            --accent-orange-glow: rgba(255, 107, 53, 0.2);
+            --accent-cyan: #0066cc;
+            --accent-cyan-glow: rgba(0, 102, 204, 0.15);
+            --text-primary: #1a1a2e;
+            --text-secondary: #5a5a6e;
+            --text-muted: #8a8a9e;
+            --border-subtle: rgba(0, 0, 0, 0.08);
+            --border-accent: rgba(255, 107, 53, 0.3);
+            --gradient-hero: linear-gradient(135deg, #ff6b35 0%, #ff3d00 100%);
+            --gradient-chat-user: linear-gradient(135deg, #ff6b35 0%, #ff8c5a 100%);
+            --gradient-chat-ai: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            --shadow-glow-orange: 0 0 60px rgba(255, 107, 53, 0.15);
+            --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.08);
+            --shadow-card-hover: 0 4px 20px rgba(0, 0, 0, 0.12);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --radius-xl: 28px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        ::selection {
+            background: var(--accent-orange);
+            color: white;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-elevated);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            height: 100vh;
+            position: relative;
+        }
+
+        .app-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 380px;
+            width: 1px;
+            height: 100%;
+            background: linear-gradient(180deg, transparent, var(--border-accent), transparent);
+            z-index: 1;
+        }
+
+        /* Left Panel - Documents */
+        .sidebar {
+            background: var(--bg-secondary);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: relative;
+        }
+
+        .sidebar-header {
+            padding: 28px 24px;
+            border-bottom: 1px solid var(--border-subtle);
+            background: var(--bg-primary);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient-hero);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: var(--shadow-glow-orange);
+        }
+
+        .logo-text {
+            font-family: 'DM Serif Display', serif;
+            font-size: 26px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--border-accent);
+            border-radius: var(--radius-lg);
+            padding: 32px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255, 107, 53, 0.03);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-zone::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, var(--accent-orange-glow), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .upload-zone:hover::before,
+        .upload-zone.dragover::before {
+            opacity: 1;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--accent-orange);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 36px;
+            margin-bottom: 12px;
+            position: relative;
+        }
+
+        .upload-text {
+            font-weight: 600;
+            margin-bottom: 6px;
+            position: relative;
+            color: var(--text-primary);
+        }
+
+        .upload-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            position: relative;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            padding-left: 4px;
+        }
+
+        .document-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .document-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
+        }
+
+        .document-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--gradient-hero);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        .document-card:hover {
+            background: var(--bg-secondary);
+            border-color: var(--border-accent);
+            transform: translateX(4px);
+            box-shadow: var(--shadow-card-hover);
+        }
+
+        .document-card:hover::before {
+            opacity: 1;
+        }
+
+        .document-card.active {
+            background: var(--bg-secondary);
+            border-color: var(--accent-orange);
+            box-shadow: var(--shadow-card-hover);
+        }
+
+        .document-card.active::before {
+            opacity: 1;
+        }
+
+        .document-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .document-delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 50px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            border: 2px solid white;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            opacity: 1;
+            transition: all 0.2s ease;
+            z-index: 100;
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .document-delete-btn:hover {
+            background: #ff4757;
+            transform: scale(1.15);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .document-icon {
+            font-size: 24px;
+        }
+
+        .document-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .document-name {
+            font-weight: 600;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+            color: var(--text-primary);
+        }
+
+        .document-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .document-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .document-status.ready {
+            background: rgba(0, 102, 204, 0.1);
+            color: var(--accent-cyan);
+        }
+
+        .document-status.processing {
+            background: rgba(255, 107, 53, 0.1);
+            color: var(--accent-orange);
+        }
+
+        .empty-docs {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-docs-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        /* Main Chat Area */
+        .main-chat {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background: var(--bg-primary);
+            position: relative;
+        }
+
+        .chat-header {
+            padding: 20px 32px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-secondary);
+        }
+
+        .chat-header-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .chat-header-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--bg-elevated);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .chat-header-title {
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--text-primary);
+        }
+
+        .chat-header-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .chat-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: 'Outfit', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--gradient-hero);
+            color: white;
+            box-shadow: 0 4px 20px var(--accent-orange-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 28px var(--accent-orange-glow);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-elevated);
+            border-color: var(--border-accent);
+        }
+
+        .btn-icon {
+            padding: 10px;
+        }
+
+        /* Chat Messages */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 60px 40px;
+            max-width: 600px;
+            margin: auto;
+        }
+
+        .welcome-icon {
+            font-size: 64px;
+            margin-bottom: 24px;
+            display: inline-block;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .welcome-title {
+            font-family: 'DM Serif Display', serif;
+            font-size: 32px;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        .welcome-text {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-size: 15px;
+        }
+
+        .message {
+            display: flex;
+            gap: 16px;
+            max-width: 85%;
+            animation: messageIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes messageIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: var(--gradient-chat-user);
+        }
+
+        .message.assistant .message-avatar {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .message-content {
+            padding: 16px 20px;
+            border-radius: var(--radius-lg);
+            line-height: 1.7;
+            font-size: 14px;
+            position: relative;
+        }
+
+        .message.user .message-content {
+            background: var(--gradient-chat-user);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant .message-content {
+            background: var(--gradient-chat-ai);
+            border: 1px solid var(--border-subtle);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            opacity: 0.7;
+        }
+
+        .message-text {
+            line-height: 1.7;
+        }
+
+        .message-text p {
+            margin: 0 0 12px 0;
+        }
+
+        .message-text p:last-child {
+            margin-bottom: 0;
+        }
+
+        .message-text ul {
+            margin: 12px 0;
+            padding-left: 24px;
+        }
+
+        .message-text li {
+            margin: 6px 0;
+            line-height: 1.6;
+        }
+
+        .message-text h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 16px 0 10px 0;
+            color: var(--accent-orange);
+        }
+
+        .message-text h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 14px 0 8px 0;
+            color: var(--text-primary);
+        }
+
+        .message-text strong {
+            font-weight: 600;
+            color: var(--accent-orange);
+        }
+
+        .message-text em {
+            font-style: italic;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 6px;
+            padding: 8px 0;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-orange);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-8px); opacity: 1; }
+        }
+
+        /* Chat Input */
+        .chat-input-area {
+            padding: 24px 32px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 16px;
+            align-items: flex-end;
+        }
+
+        .input-container {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 16px 20px;
+            transition: all 0.25s ease;
+        }
+
+        .input-container:focus-within {
+            border-color: var(--accent-orange);
+            box-shadow: 0 0 0 4px var(--accent-orange-glow);
+        }
+
+        .chat-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .input-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .input-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            background: var(--gradient-hero);
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 20px var(--accent-orange-glow);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 28px var(--accent-orange-glow);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            padding: 14px 28px;
+            background: var(--bg-card);
+            border: 1px solid var(--accent-orange);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: var(--shadow-card-hover);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-content {
+            text-align: center;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid var(--bg-elevated);
+            border-top-color: var(--accent-orange);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            .app-container::before {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Left Sidebar - Documents -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">📄</div>
+                    <span class="logo-text">DocuMind</span>
+                </div>
+
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-icon">⬆️</div>
+                    <div class="upload-text">上传文档</div>
+                    <div class="upload-hint">支持 PDF, TXT, MD, JSON</div>
+                    <input type="file" class="file-input" id="fileInput" accept=".pdf,.txt,.md,.json">
+                </div>
+            </div>
+
+            <div class="sidebar-content">
+                <div class="section-title">我的文档</div>
+                <div class="document-list" id="documentList">
+                    <div class="empty-docs">
+                        <div class="empty-docs-icon">📁</div>
+                        <p>暂无文档，请上传</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="main-chat">
+            <header class="chat-header">
+                <div class="chat-header-info">
+                    <div class="chat-header-icon" id="chatDocIcon">📄</div>
+                    <div>
+                        <div class="chat-header-title" id="chatDocTitle">选择文档</div>
+                        <div class="chat-header-subtitle" id="chatDocStatus">选择一个文档开始问答</div>
+                    </div>
+                </div>
+                <div class="chat-actions">
+                    <button class="btn btn-secondary" id="clearChatBtn" disabled>🗑️ 清空对话</button>
+                </div>
+            </header>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-message">
+                    <div class="welcome-icon">🤖</div>
+                    <h1 class="welcome-title">DocuMind 智能助手</h1>
+                    <p class="welcome-text">
+                        上传文档后，我可以帮你理解文档内容、提取关键信息、生成摘要，
+                        并回答你关于文档的任何问题。
+                    </p>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="chat-input-wrapper">
+                    <div class="input-container">
+                        <textarea
+                            class="chat-input"
+                            id="questionInput"
+                            placeholder="输入您的问题..."
+                            rows="1"
+                            disabled
+                        ></textarea>
+                        <div class="input-actions">
+                            <span class="input-hint">按 Enter 发送，Shift + Enter 换行</span>
+                        </div>
+                    </div>
+                    <button class="send-btn" id="sendBtn" disabled>➤</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <div class="loading-text" id="loadingText">处理中...</div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api';
+        const STORAGE_KEY = 'doc_assistant_docs';
+        let currentDocumentId = localStorage.getItem('current_doc_id') || null;
+        let currentDocumentName = localStorage.getItem('current_doc_name') || null;
+
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const documentList = document.getElementById('documentList');
+        const chatMessages = document.getElementById('chatMessages');
+        const questionInput = document.getElementById('questionInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const clearChatBtn = document.getElementById('clearChatBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+        const toast = document.getElementById('toast');
+
+        function saveState() {
+            localStorage.setItem('current_doc_id', currentDocumentId || '');
+            localStorage.setItem('current_doc_name', currentDocumentName || '');
+        }
+
+        async function loadDocuments() {
+            try {
+                const response = await fetch(`${API_BASE}/documents`);
+                const result = await response.json();
+
+                if (!result.documents || result.documents.length === 0) {
+                    documentList.innerHTML = `
+                        <div class="empty-docs">
+                            <div class="empty-docs-icon">📁</div>
+                            <p>暂无文档，请上传</p>
+                        </div>
+                    `;
+                    currentDocumentId = null;
+                    currentDocumentName = null;
+                    saveState();
+                    updateChatHeader(null, null);
+                    disableInput();
+                    return;
+                }
+
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(result.documents));
+
+                documentList.innerHTML = '';
+                result.documents.forEach(doc => {
+                    const card = document.createElement('div');
+                    card.className = 'document-card' + (currentDocumentId === doc.id ? ' active' : '');
+                    card.innerHTML = `
+                        <button class="document-delete-btn" onclick="event.stopPropagation(); deleteDocument('${doc.id}', '${doc.filename}')">✕</button>
+                        <div class="document-card-header">
+                            <span class="document-icon">${getFileIcon(doc.filename)}</span>
+                            <div class="document-info">
+                                <div class="document-name">${escapeHtml(doc.filename)}</div>
+                                <div class="document-meta">${doc.status}</div>
+                            </div>
+                            <span class="document-status ${doc.status}">${getStatusIcon(doc.status)}</span>
+                        </div>
+                    `;
+                    card.onclick = () => selectDocument(doc.id, doc.filename);
+                    documentList.appendChild(card);
+                });
+
+                if (currentDocumentId) {
+                    const existingDoc = result.documents.find(d => d.id === currentDocumentId);
+                    if (existingDoc) {
+                        updateChatHeader(existingDoc.filename, '就绪');
+                        enableInput();
+                    } else {
+                        currentDocumentId = null;
+                        currentDocumentName = null;
+                        saveState();
+                        updateChatHeader(null, null);
+                        disableInput();
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading documents:', error);
+                loadDocumentsFromStorage();
+            }
+        }
+
+        function loadDocumentsFromStorage() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (!stored) {
+                documentList.innerHTML = `
+                    <div class="empty-docs">
+                        <div class="empty-docs-icon">📁</div>
+                        <p>暂无文档，请上传</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const documents = JSON.parse(stored);
+            documentList.innerHTML = '';
+            documents.forEach(doc => {
+                const card = document.createElement('div');
+                card.className = 'document-card' + (currentDocumentId === doc.id ? ' active' : '');
+                card.innerHTML = `
+                    <button class="document-delete-btn" onclick="event.stopPropagation(); deleteDocument('${doc.id}', '${doc.filename}')">✕</button>
+                    <div class="document-card-header">
+                        <span class="document-icon">${getFileIcon(doc.filename)}</span>
+                        <div class="document-info">
+                            <div class="document-name">${escapeHtml(doc.filename)}</div>
+                            <div class="document-meta">${doc.status}</div>
+                        </div>
+                        <span class="document-status ${doc.status}">${getStatusIcon(doc.status)}</span>
+                    </div>
+                `;
+                card.onclick = () => selectDocument(doc.id, doc.filename);
+                documentList.appendChild(card);
+            });
+        }
+
+        async function deleteDocument(docId, docName) {
+            if (!confirm(`确定要删除文档「${docName}」吗？`)) {
+                return;
+            }
+
+            showLoading('正在删除文档...');
+
+            try {
+                const response = await fetch(`${API_BASE}/documents/${docId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showToast('文档已删除');
+
+                    if (currentDocumentId === docId) {
+                        currentDocumentId = null;
+                        currentDocumentName = null;
+                        saveState();
+                        chatMessages.innerHTML = `
+                            <div class="welcome-message">
+                                <div class="welcome-icon">🤖</div>
+                                <h1 class="welcome-title">DocuMind 智能助手</h1>
+                                <p class="welcome-text">
+                                    上传文档后，我可以帮你理解文档内容、提取关键信息、生成摘要，
+                                    并回答你关于文档的任何问题。
+                                </p>
+                            </div>
+                        `;
+                        updateChatHeader(null, null);
+                        disableInput();
+                    }
+
+                    loadDocuments();
+                } else {
+                    showToast('删除失败');
+                }
+            } catch (error) {
+                showToast('删除失败：' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function updateChatHeader(docName, status) {
+            document.getElementById('chatDocIcon').textContent = docName ? getFileIcon(docName) : '📄';
+            document.getElementById('chatDocTitle').textContent = docName || '选择文档';
+            document.getElementById('chatDocStatus').textContent = status || '选择一个文档开始问答';
+        }
+
+        function enableInput() {
+            questionInput.disabled = false;
+            sendBtn.disabled = false;
+            clearChatBtn.disabled = false;
+        }
+
+        function disableInput() {
+            questionInput.disabled = true;
+            sendBtn.disabled = true;
+            clearChatBtn.disabled = true;
+        }
+
+        // Upload handling
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                uploadFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                uploadFile(e.target.files[0]);
+            }
+        });
+
+        async function uploadFile(file) {
+            if (isDuplicateFile(file.name)) {
+                showToast('该文件已存在，请不要重复上传');
+                return;
+            }
+
+            showLoading('正在上传文档...');
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch(`${API_BASE}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.document_id) {
+                    showToast('文档上传成功！');
+                    loadDocuments();
+                    selectDocument(result.document_id, result.filename, true);
+                } else {
+                    showToast('上传失败：' + (result.detail || '未知错误'));
+                }
+            } catch (error) {
+                showToast('上传失败：' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function isDuplicateFile(filename) {
+            const docCards = document.querySelectorAll('.document-card');
+            for (const card of docCards) {
+                const docName = card.querySelector('.document-name').textContent;
+                if (docName === filename) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        async function loadDocuments() {
+            try {
+                const response = await fetch(`${API_BASE}/documents`);
+                const result = await response.json();
+
+                if (!result.documents || result.documents.length === 0) {
+                    documentList.innerHTML = `
+                        <div class="empty-docs">
+                            <div class="empty-docs-icon">📁</div>
+                            <p>暂无文档，请上传</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                documentList.innerHTML = '';
+                result.documents.forEach(doc => {
+                    const card = document.createElement('div');
+                    card.className = 'document-card' + (currentDocumentId === doc.id ? ' active' : '');
+                    card.innerHTML = `
+                        <div class="document-card-header">
+                            <span class="document-icon">${getFileIcon(doc.filename)}</span>
+                            <div class="document-info">
+                                <div class="document-name">${escapeHtml(doc.filename)}</div>
+                                <div class="document-meta">${doc.status}</div>
+                            </div>
+                            <span class="document-status ${doc.status}">${getStatusIcon(doc.status)}</span>
+                        </div>
+                    `;
+                    card.onclick = () => selectDocument(doc.id, doc.filename);
+                    documentList.appendChild(card);
+                });
+            } catch (error) {
+                console.error('Error loading documents:', error);
+            }
+        }
+
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const icons = { pdf: '📕', txt: '📄', md: '📝', json: '📋' };
+            return icons[ext] || '📄';
+        }
+
+        function getStatusIcon(status) {
+            return status === 'ready' ? '●' : '◐';
+        }
+
+        function selectDocument(docId, docName, fromUpload = false) {
+            currentDocumentId = docId;
+            currentDocumentName = docName;
+            saveState();
+
+            // Update UI
+            document.querySelectorAll('.document-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            
+            if (!fromUpload && event) {
+                event.target.closest('.document-card')?.classList.add('active');
+            } else {
+                const cards = document.querySelectorAll('.document-card');
+                cards.forEach(card => {
+                    const name = card.querySelector('.document-name').textContent;
+                    if (name === docName) {
+                        card.classList.add('active');
+                    }
+                });
+            }
+
+            updateChatHeader(docName, '就绪');
+            enableInput();
+
+            // Clear and show welcome for new doc
+            chatMessages.innerHTML = `
+                <div class="welcome-message">
+                    <div class="welcome-icon">📖</div>
+                    <h1 class="welcome-title">${escapeHtml(docName)}</h1>
+                    <p class="welcome-text">
+                        文档已加载！您可以开始提问了。例如：
+                        <br>"这篇文章的主要内容是什么？"
+                        <br>"总结一下关键要点"
+                    </p>
+                </div>
+            `;
+        }
+
+        // Auto-resize textarea
+        questionInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+        });
+
+        questionInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendQuestion();
+            }
+        });
+
+        sendBtn.addEventListener('click', sendQuestion);
+        clearChatBtn.addEventListener('click', clearChat);
+
+        async function sendQuestion() {
+            const question = questionInput.value.trim();
+            if (!question || !currentDocumentId) return;
+
+            // Add user message
+            addMessage('user', question);
+            questionInput.value = '';
+            questionInput.style.height = 'auto';
+
+            // Show typing indicator
+            const typingId = addTypingIndicator();
+
+            try {
+                const response = await fetch(`${API_BASE}/qa`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        document_id: currentDocumentId,
+                        question: question
+                    })
+                });
+
+                const result = await response.json();
+                removeTypingIndicator(typingId);
+
+                if (result.answer) {
+                    addMessage('assistant', result.answer);
+                } else {
+                    addMessage('assistant', '抱歉，发生了错误。请稍后重试。');
+                }
+            } catch (error) {
+                removeTypingIndicator(typingId);
+                addMessage('assistant', '抱歉，网络错误。请检查连接后重试。');
+            }
+        }
+
+        function addMessage(type, content) {
+            const message = document.createElement('div');
+            message.className = `message ${type}`;
+            const formattedContent = type === 'assistant' ? formatAnswer(content) : escapeHtml(content);
+            message.innerHTML = `
+                <div class="message-avatar">${type === 'user' ? '👤' : '🤖'}</div>
+                <div class="message-content">
+                    <div class="message-label">${type === 'user' ? '您' : 'DocuMind'}</div>
+                    <div class="message-text">${formattedContent}</div>
+                </div>
+            `;
+            chatMessages.appendChild(message);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function formatAnswer(text) {
+            text = escapeHtml(text);
+            
+            text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
+            
+            text = text.replace(/^-\s(.+)$/gm, '<li>$1</li>');
+            text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>');
+            
+            text = text.replace(/(\d+)\.\s(.+)$/gm, '<li>$1. $2</li>');
+            
+            text = text.replace(/### (.+)$/gm, '<h3>$1</h3>');
+            text = text.replace(/## (.+)$/gm, '<h2>$2</h2>');
+            
+            text = text.replace(/(\n\n)/g, '</p><p>');
+            text = `<p>${text}</p>`;
+            
+            text = text.replace(/<\/p><ul>/g, '<ul>');
+            text = text.replace(/<\/ul><p>/g, '</ul>');
+            
+            return text;
+        }
+
+        function addTypingIndicator() {
+            const id = 'typing-' + Date.now();
+            const message = document.createElement('div');
+            message.className = 'message assistant';
+            message.id = id;
+            message.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(message);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return id;
+        }
+
+        function removeTypingIndicator(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function clearChat() {
+            if (!currentDocumentName) return;
+            chatMessages.innerHTML = `
+                <div class="welcome-message">
+                    <div class="welcome-icon">📖</div>
+                    <h1 class="welcome-title">${escapeHtml(currentDocumentName)}</h1>
+                    <p class="welcome-text">
+                        对话已清空。继续提问吧！
+                    </p>
+                </div>
+            `;
+        }
+
+        function showLoading(text = '处理中...') {
+            loadingText.textContent = text;
+            loadingOverlay.classList.add('active');
+        }
+
+        function hideLoading() {
+            loadingOverlay.classList.remove('active');
+        }
+
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize
+        loadDocuments();
+    </script>
+</body>
+</html>

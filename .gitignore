@@ -1,0 +1,49 @@
+# Python 相关
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 日志文件
+*.log
+
+# 环境变量配置
+.env
+
+# 上传的文档文件
+uploads/
+*.pdf
+*.txt
+*.md
+*.json
+
+# 元数据文件
+*.metadata.json
+
+# Node.js 依赖
+node_modules/
+
+# 编辑器配置
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# 构建输出
+dist/
+build/
+*.egg-info/
+
+# 临时文件
+temp/
+*.tmp
